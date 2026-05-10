@@ -1,0 +1,51 @@
+{
+  "name": "bgi-trident-13agents",
+  "version": "1.0.0",
+  "description": "Real-Time Graph Reasoning Intelligence for Million-Agent AI Platforms",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "test": "jest --config jest.config.js",
+    "test:chaos": "jest --config jest.chaos.config.js --runInBand",
+    "test:integration": "jest --config jest.integration.config.js",
+    "lint": "eslint src/ --ext .ts",
+    "validate:graph": "ts-node scripts/validate-graph.ts",
+    "migrate": "ts-node scripts/migrate-schema.ts"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.16.0",
+    "neo4j-driver": "^5.17.0",
+    "kafkajs": "^2.2.4",
+    "redis": "^4.6.13",
+    "uuid": "^9.0.0",
+    "zod": "^3.22.4",
+    "pino": "^8.19.0",
+    "prom-client": "^15.1.0",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/ws": "^8.5.10",
+    "@types/cors": "^2.8.17",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/uuid": "^9.0.8",
+    "@types/node": "^20.11.19",
+    "typescript": "^5.3.3",
+    "ts-node": "^10.9.2",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "@types/jest": "^29.5.12",
+    "eslint": "^8.57.0",
+    "@typescript-eslint/eslint-plugin": "^7.1.0",
+    "@typescript-eslint/parser": "^7.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

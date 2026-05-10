@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BGI Trident 13Agents - Runtime Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-card: #111827;
+    --bg-card-hover: #1a2234;
+    --border: #1e293b;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-cyan: #06b6d4;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-red: #ef4444;
+    --accent-violet: #8b5cf6;
+    --glow-cyan: rgba(6, 182, 212, 0.15);
+    --glow-red: rgba(239, 68, 68, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid effect */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(6, 182, 212, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10, 14, 23, 0.9);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 16px; }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--accent-cyan);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--text-muted); font-weight: 300; }
+
+  .connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-muted);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-red);
+    transition: background 0.3s;
+  }
+
+  .status-dot.connected { background: var(--accent-emerald); box-shadow: 0 0 8px var(--accent-emerald); }
+
+  .header-right { display: flex; align-items: center; gap: 20px; }
+
+  .header-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* Main Grid */
+  .dashboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 16px;
+    padding: 24px 32px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .card:hover { border-color: rgba(6, 182, 212, 0.3); background: var(--bg-card-hover); }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+  }
+
+  .card-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .badge-live { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); border: 1px solid rgba(16, 185, 129, 0.3); }
+  .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+  /* Stat Cards */
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label { font-size: 13px; color: var(--text-secondary); }
+
+  .stat-change {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    margin-top: 8px;
+  }
+
+  .stat-up { color: var(--accent-red); }
+  .stat-down { color: var(--accent-emerald); }
+
+  /* Alert List */
+  .alert-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+  .alert-list::-webkit-scrollbar { width: 4px; }
+  .alert-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .alert-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid transparent;
+    font-size: 13px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+  .alert-item.critical { border-color: rgba(239, 68, 68, 0.3); background: var(--glow-red); }
+  .alert-item.high { border-color: rgba(245, 158, 11, 0.3); }
+
+  .alert-severity {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .sev-critical { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+  .sev-high { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); }
+  .sev-medium { background: rgba(139, 92, 246, 0.2); color: var(--accent-violet); }
+  .sev-low { background: rgba(100, 116, 139, 0.2); color: var(--text-muted); }
+
+  .alert-message { flex: 1; color: var(--text-secondary); line-height: 1.4; }
+  .alert-time { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+  /* Loop visualization */
+  .loop-item {
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    margin-bottom: 8px;
+  }
+
+  .loop-path {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent-amber);
+    word-break: break-all;
+    margin-bottom: 6px;
+  }
+
+  .loop-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 16px;
+  }
+
+  /* Tenant cost bars */
+  .tenant-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .tenant-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tenant-bar-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .tenant-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet));
+    transition: width 0.5s ease;
+  }
+
+  .tenant-cost {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-primary);
+    width: 70px;
+    text-align: right;
+  }
+
+  /* Event stream */
+  .event-stream {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    max-height: 360px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .event-line {
+    display: flex;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .event-time { color: var(--text-muted); }
+  .event-type { color: var(--accent-cyan); width: 80px; }
+  .event-detail { color: var(--text-secondary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Layout spans */
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .span-4 { grid-column: span 4; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .empty-state .icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
+
+  @media (max-width: 1200px) {
+    .dashboard { grid-template-columns: repeat(2, 1fr); padding: 16px; }
+    .span-3, .span-4 { grid-column: span 2; }
+  }
+
+  @media (max-width: 768px) {
+    .dashboard { grid-template-columns: 1fr; }
+    .span-2, .span-3, .span-4 { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">TRIDENT <span>v1.0</span></div>
+      <div class="connection-status">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">disconnected</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-time" id="headerTime"></div>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <!-- Stat cards row -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Active Alerts</div><div class="card-badge badge-live">LIVE</div></div>
+      <div class="stat-value" style="color: var(--accent-red)" id="statAlerts">0</div>
+      <div class="stat-label">Unacknowledged</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Active Loops</div></div>
+      <div class="stat-value" style="color: var(--accent-amber)" id="statLoops">0</div>
+      <div class="stat-label">Retry cycles detected</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Total Cost (24h)</div></div>
+      <div class="stat-value" style="color: var(--accent-emerald)" id="statCost">$0.00</div>
+      <div class="stat-label">Across all tenants</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">WS Connections</div></div>
+      <div class="stat-value" style="color: var(--accent-cyan)" id="statConnections">0</div>
+      <div class="stat-label">Active streams</div>
+    </div>
+
+    <!-- Alerts panel -->
+    <div class="card span-2">
+      <div class="card-header"><div class="card-title">Recent Alerts</div><div class="card-badge badge-warning">MONITOR</div></div>
+      <div class="alert-list" id="alertList">
+        <div class="empty-state"><div class="icon">&#9888;</div>No alerts yet. System nominal.</div>
+      </div>
+    </div>
+
+    <!-- Active loops -->
+    <div class="card span-2">
+      <div class="card-header"><div class="card-title">Active Loops</div></div>
+      <div id="loopList">
+        <div class="empty-state"><div class="icon">&#8635;</div>No retry loops detected.</div>
+      </div>
+    </div>
+
+    <!-- Tenant costs -->
+    <div class="card span-2">
+      <div class="card-header"><div class="card-title">Top Tenants by Cost</div></div>
+      <div id="tenantCosts">
+        <div class="empty-state"><div class="icon">&#36;</div>No cost data yet.</div>
+      </div>
+    </div>
+
+    <!-- Live event stream -->
+    <div class="card span-2">
+      <div class="card-header"><div class="card-title">Event Stream</div><div class="card-badge badge-live">LIVE</div></div>
+      <div class="event-stream" id="eventStream">
+        <div class="empty-state"><div class="icon">&#9881;</div>Waiting for events...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function() {
+  const WS_URL = `ws://${window.location.hostname}:3001`;
+  let ws = null;
+  let reconnectTimer = null;
+  const alerts = [];
+  const events = [];
+  const MAX_EVENTS = 100;
+  const MAX_ALERTS = 50;
+
+  // ── Clock ─────────────────────────────────────────
+  function updateClock() {
+    document.getElementById('headerTime').textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── WebSocket ─────────────────────────────────────
+  function connect() {
+    try {
+      ws = new WebSocket(WS_URL);
+      ws.onopen = () => {
+        document.getElementById('statusDot').classList.add('connected');
+        document.getElementById('statusText').textContent = 'connected';
+        ws.send(JSON.stringify({ action: 'subscribe', channel: 'alerts' }));
+        ws.send(JSON.stringify({ action: 'subscribe', channel: 'graph_updates' }));
+        ws.send(JSON.stringify({ action: 'subscribe', channel: 'cost_events' }));
+        ws.send(JSON.stringify({ action: 'subscribe', channel: 'loop_detections' }));
+        addEvent('system', 'Connected to Trident event stream');
+      };
+
+      ws.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          handleMessage(msg);
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        document.getElementById('statusDot').classList.remove('connected');
+        document.getElementById('statusText').textContent = 'disconnected';
+        addEvent('system', 'Disconnected. Reconnecting...');
+        reconnectTimer = setTimeout(connect, 3000);
+      };
+
+      ws.onerror = () => { ws.close(); };
+    } catch {
+      reconnectTimer = setTimeout(connect, 3000);
+    }
+  }
+
+  function handleMessage(msg) {
+    if (msg.type === 'alert') {
+      const alert = msg.data;
+      alerts.unshift(alert);
+      if (alerts.length > MAX_ALERTS) alerts.pop();
+      renderAlerts();
+      addEvent('alert', `[${alert.severity}] ${alert.message}`);
+    } else if (msg.type === 'connected') {
+      addEvent('system', msg.message);
+    } else if (msg.channel === 'cost_events') {
+      addEvent('cost', `Tenant ${(msg.tenantId || '').slice(0, 8)}... cost event`);
+    } else if (msg.channel === 'loop_detections') {
+      addEvent('loop', msg.message || 'Loop detected');
+    }
+    updateStats();
+  }
+
+  // ── Rendering ─────────────────────────────────────
+  function renderAlerts() {
+    const el = document.getElementById('alertList');
+    if (alerts.length === 0) { el.innerHTML = '<div class="empty-state"><div class="icon">&#9888;</div>No alerts. System nominal.</div>'; return; }
+    el.innerHTML = alerts.map(a => `
+      <div class="alert-item ${a.severity}">
+        <span class="alert-severity sev-${a.severity}">${a.severity}</span>
+        <span class="alert-message">${escHtml(a.message)}</span>
+        <span class="alert-time">${new Date(a.timestamp).toISOString().slice(11, 19)}</span>
+      </div>
+    `).join('');
+  }
+
+  function addEvent(type, detail) {
+    events.unshift({ time: new Date().toISOString().slice(11, 19), type, detail });
+    if (events.length > MAX_EVENTS) events.pop();
+    renderEvents();
+  }
+
+  function renderEvents() {
+    const el = document.getElementById('eventStream');
+    el.innerHTML = events.map(e => `
+      <div class="event-line">
+        <span class="event-time">${e.time}</span>
+        <span class="event-type">${e.type}</span>
+        <span class="event-detail">${escHtml(e.detail)}</span>
+      </div>
+    `).join('');
+  }
+
+  function updateStats() {
+    document.getElementById('statAlerts').textContent = alerts.filter(a => !a.acknowledged).length;
+    document.getElementById('statLoops').textContent = alerts.filter(a => a.type === 'loop').length;
+  }
+
+  // ── Polling fallback for stats ────────────────────
+  async function pollStats() {
+    try {
+      const res = await fetch('/health');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.components?.runtime) {
+          document.getElementById('statAlerts').textContent = data.components.runtime.unacknowledged || 0;
+        }
+        if (data.components?.loops) {
+          document.getElementById('statLoops').textContent = data.components.loops.activeLoops || 0;
+        }
+      }
+    } catch {}
+  }
+  setInterval(pollStats, 10000);
+
+  // ── Demo data for preview ─────────────────────────
+  function loadDemoData() {
+    const demoTenants = [
+      { name: 'acme-corp', cost: 124.50 },
+      { name: 'globex-inc', cost: 89.20 },
+      { name: 'initech', cost: 67.80 },
+      { name: 'umbrella', cost: 45.30 },
+      { name: 'wayne-ent', cost: 23.10 },
+    ];
+    const maxCost = Math.max(...demoTenants.map(t => t.cost));
+    const el = document.getElementById('tenantCosts');
+    el.innerHTML = demoTenants.map(t => `
+      <div class="tenant-row">
+        <div class="tenant-name">${t.name}</div>
+        <div class="tenant-bar-track"><div class="tenant-bar-fill" style="width: ${(t.cost / maxCost * 100)}%"></div></div>
+        <div class="tenant-cost">$${t.cost.toFixed(2)}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('statCost').textContent = '$' + demoTenants.reduce((s, t) => s + t.cost, 0).toFixed(2);
+    document.getElementById('statConnections').textContent = '1';
+    addEvent('system', 'Dashboard initialized with demo data');
+  }
+
+  function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  // ── Init ──────────────────────────────────────────
+  loadDemoData();
+  connect();
+})();
+</script>
+</body>
+</html>
